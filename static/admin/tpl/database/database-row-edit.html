@@ -1,0 +1,13 @@
+{{ define "database-row-edit-window-title" }}
+    {{ if .Data.ID }}
+        <span>{{ i18n .Data.Lang "db_edit_row" }} #{{ .Data.ID }}</span>
+    {{ else }}
+        <span>{{ i18n .Data.Lang "db_add_row" }}</span>
+    {{ end }}
+{{ end }}
+
+{{ define "database-row-edit-window-content" }}
+    {{ template "database-row-edit-form.html" . }}
+{{ end }}
+
+{{ template "window.html" . }}

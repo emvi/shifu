@@ -3,7 +3,12 @@
 {{ end }}
 
 {{ define "database-window-content" }}
-    <p>{{ i18n .Data.Lang "db_wip" }}</p>
+    <div class="shifu-window-content-flex">
+        <div class="shifu-database-collections">
+            {{ template "database-collections.html" . }}
+        </div>
+        {{ template "database-content.html" . }}
+    </div>
 {{ end }}
 
 {{ template "window.html" . }}

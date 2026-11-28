@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.9.0
+
+* added database collections
+* added database collections to the admin UI
+* added template functions `dbFind`, `dbFindOne`, `dbGet`, `dbCount`, and `dbPage` to read collections
+* fixed server shutdown issue
+
 ## 1.8.0
 
 * added resizing to media window

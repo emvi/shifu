@@ -1,0 +1,97 @@
+{{ $lang := .Data.Lang }}
+{{ $column := .Data.Column }}
+{{ $existing := .Data.Existing }}
+
+<form method="post"
+      class="shifu-database-column-form"
+      hx-post="{{ config.UI.Path }}/database/column/edit?collection={{ .Data.Collection.Name }}{{ with $existing }}&column={{ .Name }}{{ end }}&view=columns"
+      hx-swap="outerHTML"
+      hx-target="#shifu-database .shifu-database-content"
+      hx-target-4*="this"
+      data-window="#shifu-database-column-edit">
+    <fieldset>
+        <label for="shifu-database-column-name">{{ i18n $lang "db_column_name" }}</label>
+        <input type="text" name="name" id="shifu-database-column-name" value="{{ $column.Name }}" pattern="[a-z][a-z0-9_]*" maxlength="63" autofocus />
+        <small>{{ i18n $lang "db_name_hint" }}</small>
+
+        {{ with index .Data.Errors "name" }}
+            <span class="error">{{ i18n $lang . }}</span>
+        {{ end }}
+    </fieldset>
+    <fieldset>
+        <label for="shifu-database-column-label">{{ i18n $lang "db_column_label" }}</label>
+        <input type="text" name="label" id="shifu-database-column-label" value="{{ $column.Label }}" maxlength="200" />
+    </fieldset>
+    <fieldset>
+        <label for="shifu-database-column-type">{{ i18n $lang "db_column_type" }}</label>
+        <select name="type" id="shifu-database-column-type" {{ if $existing }}disabled{{ end }}>
+            {{ range $type := .Data.Types }}
+                <option value="{{ $type }}" {{ if eq $type $column.Type }}selected{{ end }}>{{ i18n $lang (fmt "db_type_%s" $type) }}</option>
+            {{ end }}
+        </select>
+
+        {{ if $existing }}
+            <small>{{ i18n $lang "db_column_type_fixed" }}</small>
+        {{ end }}
+
+        {{ with index .Data.Errors "type" }}
+            <span class="error">{{ i18n $lang . }}</span>
+        {{ end }}
+    </fieldset>
+    <fieldset class="shifu-database-column-reference" {{ if not (eq $column.Type "reference") }}hidden{{ end }}>
+        <label for="shifu-database-column-reference">{{ i18n $lang "db_column_reference" }}</label>
+        <select name="reference" id="shifu-database-column-reference" {{ if $existing }}disabled{{ end }}>
+            <option value=""></option>
+            {{ range $c := .Data.Collections }}
+                <option value="{{ $c.Name }}" {{ if eq $c.Name $column.Reference }}selected{{ end }}>{{ $c.DisplayLabel }}</option>
+            {{ end }}
+        </select>
+        <small>{{ i18n $lang "db_column_reference_hint" }}</small>
+
+        {{ with index .Data.Errors "reference" }}
+            <span class="error">{{ i18n $lang . }}</span>
+        {{ end }}
+    </fieldset>
+    <fieldset class="checkbox shifu-database-column-constraint">
+        <input type="checkbox" name="required" id="shifu-database-column-required" {{ if $column.Required }}checked{{ end }} />
+        <label for="shifu-database-column-required">{{ i18n $lang "db_column_required" }}</label>
+    </fieldset>
+    <fieldset class="checkbox shifu-database-column-constraint">
+        <input type="checkbox" name="unique" id="shifu-database-column-unique" {{ if $column.Unique }}checked{{ end }} />
+        <label for="shifu-database-column-unique">{{ i18n $lang "db_column_unique" }}</label>
+    </fieldset>
+
+    {{ with index .Data.Errors "unique" }}
+        <span class="error">{{ i18n $lang . }}</span>
+    {{ end }}
+
+    <fieldset>
+        <label for="shifu-database-column-default">{{ i18n $lang "db_column_default" }}</label>
+        <input type="text" name="default_value" id="shifu-database-column-default" value="{{ $column.DefaultValue }}" />
+        <small>{{ i18n $lang "db_column_default_hint" }}</small>
+
+        {{ with index .Data.Errors "default_value" }}
+            <span class="error">{{ i18n $lang . }}</span>
+        {{ end }}
+    </fieldset>
+    <div class="shifu-toolbelt">
+        <input type="submit" value="{{ i18n $lang "db_save" }}" />
+        <button class="secondary shifu-window-close" hx-trigger="click">
+            {{ i18n $lang "cancel" }}
+        </button>
+    </div>
+    <script>
+        (function() {
+            const form = document.querySelector("#shifu-database-column-edit form");
+            const type = form.querySelector("[name='type']");
+            const update = () => {
+                const reference = form.querySelector(".shifu-database-column-reference");
+                reference.hidden = false;
+                reference.style.display = type.value === "reference" ? "" : "none";
+                form.querySelectorAll(".shifu-database-column-constraint").forEach(e => e.style.display = type.value === "boolean" ? "none" : "");
+            };
+            type.addEventListener("change", update);
+            update();
+        })();
+    </script>
+</form>

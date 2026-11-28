@@ -1,0 +1,9 @@
+{{ define "database-delete-window-title" }}
+    <span>{{ i18n .Data.Lang .Data.Title }}</span>
+{{ end }}
+
+{{ define "database-delete-window-content" }}
+    {{ template "database-delete-form.html" . }}
+{{ end }}
+
+{{ template "window.html" . }}

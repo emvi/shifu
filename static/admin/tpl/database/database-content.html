@@ -1,0 +1,219 @@
+{{ $lang := .Data.Lang }}
+{{ $base := fmt "%s/database" config.UI.Path }}
+{{ $target := "#shifu-database .shifu-database-content" }}
+
+<div class="shifu-database-content">
+    {{ with .Data.Collection }}
+        {{ $c := . }}
+        {{ $query := $.Data.Query }}
+
+        <div class="shifu-toolbelt shifu-database-toolbelt">
+            <div class="shifu-tabs-header">
+                <div class="shifu-tabs-header-tab {{ if eq $.Data.View "rows" }}shifu-tabs-header-tab-active{{ end }}"
+                     hx-get="{{ $base }}/collection?collection={{ $c.Name }}&view=rows"
+                     hx-target="{{ $target }}"
+                     hx-swap="outerHTML">
+                    {{ i18n $lang "db_view_rows" }}
+                </div>
+                <div class="shifu-tabs-header-tab {{ if eq $.Data.View "columns" }}shifu-tabs-header-tab-active{{ end }}"
+                     hx-get="{{ $base }}/collection?collection={{ $c.Name }}&view=columns"
+                     hx-target="{{ $target }}"
+                     hx-swap="outerHTML">
+                    {{ i18n $lang "db_view_columns" }}
+                </div>
+            </div>
+
+            {{ if eq $.Data.View "columns" }}
+                <button hx-get="{{ $base }}/column/edit?collection={{ $c.Name }}&view=columns"
+                        hx-target="body"
+                        hx-swap="beforeend">
+                    <img src="{{ config.UI.Path }}/static/icons/add.svg" alt="" />
+                    {{ i18n $lang "db_add_column" }}
+                </button>
+            {{ else }}
+                <button hx-get="{{ $base }}/row/edit?collection={{ $c.Name }}&{{ $query }}"
+                        hx-target="body"
+                        hx-swap="beforeend">
+                    <img src="{{ config.UI.Path }}/static/icons/add.svg" alt="" />
+                    {{ i18n $lang "db_add_row" }}
+                </button>
+            {{ end }}
+
+            <button class="secondary"
+                    title="{{ i18n $lang "db_edit_collection" }}"
+                    hx-get="{{ $base }}/collection/edit?collection={{ $c.Name }}&view={{ $.Data.View }}"
+                    hx-target="body"
+                    hx-swap="beforeend">
+                <img src="{{ config.UI.Path }}/static/icons/edit.svg" alt="" />
+            </button>
+            <button class="secondary"
+                    title="{{ i18n $lang "db_delete_collection" }}"
+                    hx-get="{{ $base }}/collection/delete?collection={{ $c.Name }}"
+                    hx-target="body"
+                    hx-swap="beforeend">
+                <img src="{{ config.UI.Path }}/static/icons/delete.svg" alt="" />
+            </button>
+        </div>
+
+        {{ if eq $.Data.View "columns" }}
+            <table class="shifu-database-table">
+                <thead>
+                    <tr>
+                        <td>{{ i18n $lang "db_column_name" }}</td>
+                        <td>{{ i18n $lang "db_column_label" }}</td>
+                        <td>{{ i18n $lang "db_column_type" }}</td>
+                        <td>{{ i18n $lang "db_column_constraints" }}</td>
+                        <td>{{ i18n $lang "db_column_default" }}</td>
+                        <td>{{ i18n $lang "db_edit" }}</td>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td><code>id</code></td>
+                        <td>ID</td>
+                        <td>{{ i18n $lang "db_type_integer" }}</td>
+                        <td>{{ i18n $lang "db_column_primary_key" }}</td>
+                        <td></td>
+                        <td></td>
+                    </tr>
+                    {{ $last := len $c.Columns }}
+                    {{ range $i, $column := $c.Columns }}
+                        <tr>
+                            <td><code>{{ $column.Name }}</code></td>
+                            <td>{{ $column.Label }}</td>
+                            <td>
+                                {{ i18n $lang (fmt "db_type_%s" $column.Type) }}
+                                {{ if $column.Reference }}<small>→ {{ $column.Reference }}</small>{{ end }}
+                            </td>
+                            <td>
+                                {{ if $column.Required }}<span class="shifu-database-badge">{{ i18n $lang "db_column_required" }}</span>{{ end }}
+                                {{ if $column.Unique }}<span class="shifu-database-badge">{{ i18n $lang "db_column_unique" }}</span>{{ end }}
+                                {{ if $column.Reference }}<span class="shifu-database-badge">{{ i18n $lang "db_column_foreign_key" }}</span>{{ end }}
+                            </td>
+                            <td>{{ $column.DefaultValue }}</td>
+                            <td>
+                                <div class="edit">
+                                    <button title="{{ i18n $lang "db_move_column_up" }}"
+                                            {{ if eq $i 0 }}disabled{{ end }}
+                                            hx-post="{{ $base }}/column/move?collection={{ $c.Name }}&column={{ $column.Name }}&direction=-1&view=columns"
+                                            hx-target="{{ $target }}"
+                                            hx-swap="outerHTML">
+                                        <img src="{{ config.UI.Path }}/static/icons/chevron.svg" alt="" />
+                                    </button>
+                                    <button title="{{ i18n $lang "db_move_column_down" }}"
+                                            {{ if eq (add1 $i) $last }}disabled{{ end }}
+                                            hx-post="{{ $base }}/column/move?collection={{ $c.Name }}&column={{ $column.Name }}&direction=1&view=columns"
+                                            hx-target="{{ $target }}"
+                                            hx-swap="outerHTML">
+                                        <img src="{{ config.UI.Path }}/static/icons/chevron.svg" alt="" style="transform: rotate(180deg);" />
+                                    </button>
+                                    <button title="{{ i18n $lang "db_edit_column" }}"
+                                            hx-get="{{ $base }}/column/edit?collection={{ $c.Name }}&column={{ $column.Name }}&view=columns"
+                                            hx-target="body"
+                                            hx-swap="beforeend">
+                                        <img src="{{ config.UI.Path }}/static/icons/edit.svg" alt="" />
+                                    </button>
+                                    <button title="{{ i18n $lang "db_delete_column" }}"
+                                            hx-get="{{ $base }}/column/delete?collection={{ $c.Name }}&column={{ $column.Name }}"
+                                            hx-target="body"
+                                            hx-swap="beforeend">
+                                        <img src="{{ config.UI.Path }}/static/icons/delete.svg" alt="" />
+                                    </button>
+                                </div>
+                            </td>
+                        </tr>
+                    {{ end }}
+                </tbody>
+            </table>
+        {{ else }}
+            {{ if $.Data.Rows }}
+                <table class="shifu-database-table">
+                    <thead>
+                        <tr>
+                            {{ template "database-content-sort" dict "data" $.Data "column" "id" "label" "ID" "base" $base "target" $target }}
+                            {{ range $column := $c.Columns }}
+                                {{ template "database-content-sort" dict "data" $.Data "column" $column.Name "label" $column.DisplayLabel "base" $base "target" $target }}
+                            {{ end }}
+                            <td>{{ i18n $lang "db_edit" }}</td>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {{ range $row := $.Data.Rows }}
+                            <tr>
+                                <td>{{ $row.ID }}</td>
+                                {{ range $cell := $row.Cells }}
+                                    <td>{{ $cell }}</td>
+                                {{ end }}
+                                <td>
+                                    <div class="edit">
+                                        <button title="{{ i18n $lang "db_edit_row" }}"
+                                                hx-get="{{ $base }}/row/edit?collection={{ $c.Name }}&id={{ $row.ID }}&{{ $query }}"
+                                                hx-target="body"
+                                                hx-swap="beforeend">
+                                            <img src="{{ config.UI.Path }}/static/icons/edit.svg" alt="" />
+                                        </button>
+                                        <button title="{{ i18n $lang "db_delete_row" }}"
+                                                hx-get="{{ $base }}/row/delete?collection={{ $c.Name }}&id={{ $row.ID }}&{{ $query }}"
+                                                hx-target="body"
+                                                hx-swap="beforeend">
+                                            <img src="{{ config.UI.Path }}/static/icons/delete.svg" alt="" />
+                                        </button>
+                                    </div>
+                                </td>
+                            </tr>
+                        {{ end }}
+                    </tbody>
+                </table>
+            {{ else }}
+                <p>{{ i18n $lang "db_no_rows" }}</p>
+            {{ end }}
+
+            <div class="shifu-database-pagination">
+                <button class="secondary"
+                        {{ if le $.Data.Page 1 }}disabled{{ end }}
+                        hx-get="{{ $base }}/collection?collection={{ $c.Name }}&page={{ sub1 $.Data.Page }}&order={{ $.Data.Order }}"
+                        hx-target="{{ $target }}"
+                        hx-swap="outerHTML">
+                    ‹ {{ i18n $lang "db_page_prev" }}
+                </button>
+                <span>{{ fmt (i18n $lang "db_page_info") $.Data.Page $.Data.Pages $.Data.Total }}</span>
+                <button class="secondary"
+                        {{ if ge $.Data.Page $.Data.Pages }}disabled{{ end }}
+                        hx-get="{{ $base }}/collection?collection={{ $c.Name }}&page={{ add1 $.Data.Page }}&order={{ $.Data.Order }}"
+                        hx-target="{{ $target }}"
+                        hx-swap="outerHTML">
+                    {{ i18n $lang "db_page_next" }} ›
+                </button>
+            </div>
+        {{ end }}
+    {{ else }}
+        <p>{{ i18n $lang "db_select_collection" }}</p>
+    {{ end }}
+</div>
+
+{{ if .Data.OOB }}
+    <div hx-swap-oob="innerHTML:#shifu-database .shifu-database-collections">
+        {{ template "database-collections.html" . }}
+    </div>
+{{ end }}
+
+{{ define "database-content-sort" }}
+    {{ $data := index . "data" }}
+    {{ $column := index . "column" }}
+    {{ $order := $column }}
+    {{ $indicator := "" }}
+
+    {{ if eq $data.Order $column }}
+        {{ $order = fmt "-%s" $column }}
+        {{ $indicator = "▲" }}
+    {{ else if eq $data.Order (fmt "-%s" $column) }}
+        {{ $indicator = "▼" }}
+    {{ end }}
+
+    <td class="shifu-database-sort"
+        hx-get="{{ index . "base" }}/collection?collection={{ $data.Collection.Name }}&page={{ $data.Page }}&order={{ $order }}"
+        hx-target="{{ index . "target" }}"
+        hx-swap="outerHTML">
+        {{ index . "label" }} {{ $indicator }}
+    </td>
+{{ end }}

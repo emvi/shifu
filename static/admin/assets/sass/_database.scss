@@ -1,0 +1,111 @@
+@use "vars" as *;
+
+.shifu-database {
+    &-collections {
+        flex: none;
+        min-width: 20%;
+        max-width: 35%;
+        padding: 0 16px 0 2px;
+        border-right: 1px solid var(--shifu-border);
+        overflow-y: auto;
+    }
+
+    .shifu &-collection-list {
+        margin: 0 0 8px;
+        font-size: 13px;
+
+        li {
+            display: flex;
+            align-items: baseline;
+            justify-content: space-between;
+            gap: 8px;
+            padding: 2px 6px;
+            border-radius: $radius-small;
+            cursor: pointer;
+            transition: background-color $transition, color $transition;
+
+            &::before {
+                display: none;
+            }
+
+            span {
+                overflow: hidden;
+                text-overflow: ellipsis;
+                white-space: nowrap;
+            }
+
+            &:hover {
+                background: var(--shifu-surface-hover);
+            }
+        }
+    }
+
+    &-collection-selected,
+    &-collection-selected:hover {
+        color: var(--shifu-highlight-contrast);
+        background: var(--shifu-highlight) !important;
+
+        small {
+            color: inherit;
+        }
+    }
+
+    &-content {
+        flex: 1;
+        min-width: 0;
+        max-height: 75vh;
+        overflow: auto;
+    }
+
+    &-toolbelt {
+        margin-top: 0;
+
+        .shifu-tabs-header {
+            margin: 0 auto 0 0;
+        }
+    }
+
+    &-table {
+        td {
+            max-width: 320px;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+    }
+
+    &-sort {
+        cursor: pointer;
+        user-select: none;
+
+        &:hover {
+            color: var(--shifu-accent) !important;
+        }
+    }
+
+    &-badge {
+        display: inline-block;
+        margin: 0 4px 0 0;
+        padding: 0 6px;
+        font-size: $font-size-tiny;
+        color: var(--shifu-accent);
+        background: var(--shifu-accent-softer);
+        border: 1px solid var(--shifu-border);
+        border-radius: $radius-small;
+    }
+
+    &-pagination {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 12px;
+        margin: 10px 0 0;
+        font-size: $font-size-small;
+        color: var(--shifu-text-muted);
+    }
+}
+
+// the content panel fills the window when it is resized
+.shifu-window-resizable .shifu-database-content {
+    max-height: none;
+}

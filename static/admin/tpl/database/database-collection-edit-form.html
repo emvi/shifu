@@ -1,0 +1,32 @@
+<form method="post"
+      hx-post="{{ config.UI.Path }}/database/collection/edit{{ with .Data.Collection }}?collection={{ .Name }}{{ end }}"
+      hx-swap="outerHTML"
+      hx-target="#shifu-database .shifu-database-content"
+      hx-target-4*="this"
+      data-window="#shifu-database-collection-edit">
+    <fieldset>
+        <label for="shifu-database-collection-name">{{ i18n .Data.Lang "db_collection_name" }}</label>
+        <input type="text"
+               name="name"
+               id="shifu-database-collection-name"
+               value="{{ .Data.Name }}"
+               pattern="[a-z][a-z0-9_]*"
+               maxlength="63"
+               {{ if .Data.Collection }}disabled{{ else }}autofocus{{ end }} />
+        <small>{{ i18n .Data.Lang "db_name_hint" }}</small>
+
+        {{ with index .Data.Errors "name" }}
+            <span class="error">{{ i18n $.Data.Lang . }}</span>
+        {{ end }}
+    </fieldset>
+    <fieldset>
+        <label for="shifu-database-collection-label">{{ i18n .Data.Lang "db_collection_label" }}</label>
+        <input type="text" name="label" id="shifu-database-collection-label" value="{{ .Data.Label }}" maxlength="200" {{ if .Data.Collection }}autofocus{{ end }} />
+    </fieldset>
+    <div class="shifu-toolbelt">
+        <input type="submit" value="{{ i18n .Data.Lang "db_save" }}" />
+        <button class="secondary shifu-window-close" hx-trigger="click">
+            {{ i18n .Data.Lang "cancel" }}
+        </button>
+    </div>
+</form>

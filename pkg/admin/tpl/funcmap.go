@@ -22,6 +22,8 @@ var funcMap = template.FuncMap{
 	"i18n":           getTranslation,
 	"isRefPath":      isRefPath,
 	"treeID":         treeID,
+	"add1":           func(i int) int { return i + 1 },
+	"sub1":           func(i int) int { return i - 1 },
 }
 
 func formatFileSize(size int64) string {

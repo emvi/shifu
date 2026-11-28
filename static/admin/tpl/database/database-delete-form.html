@@ -1,0 +1,18 @@
+<form hx-delete="{{ config.UI.Path }}/database/{{ .Data.Action }}"
+      hx-swap="outerHTML"
+      hx-target="#shifu-database .shifu-database-content"
+      hx-target-4*="this"
+      data-window="#{{ .Data.WindowID }}">
+    <p>{{ fmt (i18n .Data.Lang .Data.Confirm) .Data.Name }}</p>
+
+    {{ with .Data.Error }}
+        <p class="error">{{ i18n $.Data.Lang . }}</p>
+    {{ end }}
+
+    <div class="shifu-toolbelt">
+        <input type="submit" value="{{ i18n .Data.Lang .Data.Submit }}" />
+        <button class="secondary shifu-window-close" hx-trigger="click">
+            {{ i18n .Data.Lang "cancel" }}
+        </button>
+    </div>
+</form>

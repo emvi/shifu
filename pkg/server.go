@@ -11,6 +11,7 @@ import (
 	"os/signal"
 	"path/filepath"
 	"strings"
+	"syscall"
 	"time"
 
 	"github.com/emvi/shifu/pkg/admin/db"
@@ -238,7 +239,23 @@ func (server *Server) serveUI(router chi.Router) {
 	router.Route(path, func(r chi.Router) {
 		r.Use(middleware.Auth)
 		r.Get("/toolbar", ui.Toolbar)
-		r.Get("/database", database.Database)
+		r.Route("/database", func(r chi.Router) {
+			r.Get("/collection", database.Content)
+			r.Get("/collection/edit", database.EditCollection)
+			r.Post("/collection/edit", database.EditCollection)
+			r.Get("/collection/delete", database.DeleteCollection)
+			r.Delete("/collection/delete", database.DeleteCollection)
+			r.Get("/column/edit", database.EditColumn)
+			r.Post("/column/edit", database.EditColumn)
+			r.Post("/column/move", database.MoveColumn)
+			r.Get("/column/delete", database.DeleteColumn)
+			r.Delete("/column/delete", database.DeleteColumn)
+			r.Get("/row/edit", database.EditRow)
+			r.Post("/row/edit", database.EditRow)
+			r.Get("/row/delete", database.DeleteRow)
+			r.Delete("/row/delete", database.DeleteRow)
+			r.Get("/", database.Database)
+		})
 		r.Route("/user", func(r chi.Router) {
 			r.Get("/edit", user.EditUser)
 			r.Post("/edit", user.EditUser)
@@ -382,8 +399,8 @@ func (server *Server) startServer(handler http.Handler, cancel context.CancelFun
 	}
 
 	go func() {
-		sigint := make(chan os.Signal)
-		signal.Notify(sigint, os.Interrupt)
+		sigint := make(chan os.Signal, 1)
+		signal.Notify(sigint, os.Interrupt, syscall.SIGTERM)
 		<-sigint
 		slog.Info("Shutting down server...")
 		cancel()

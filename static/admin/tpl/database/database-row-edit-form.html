@@ -1,0 +1,62 @@
+{{ $lang := .Data.Lang }}
+
+<form method="post"
+      hx-post="{{ config.UI.Path }}/database/row/edit?collection={{ .Data.Collection.Name }}{{ if .Data.ID }}&id={{ .Data.ID }}{{ end }}&{{ .Data.Query }}"
+      hx-swap="outerHTML"
+      hx-target="#shifu-database .shifu-database-content"
+      hx-target-4*="this"
+      data-window="#shifu-database-row-edit">
+    {{ if not .Data.Fields }}
+        <p>{{ i18n $lang "db_no_columns" }}</p>
+    {{ end }}
+
+    {{ range $field := .Data.Fields }}
+        {{ $column := $field.Column }}
+        {{ $id := fmt "shifu-database-row-%s" $column.Name }}
+
+        <fieldset {{ if eq $column.Type "boolean" }}class="checkbox"{{ end }}>
+            {{ if eq $column.Type "boolean" }}
+                <input type="checkbox" name="{{ $column.Name }}" id="{{ $id }}" {{ if $field.Value }}checked{{ end }} />
+                <label for="{{ $id }}">{{ $column.DisplayLabel }}</label>
+            {{ else }}
+                <label for="{{ $id }}">{{ $column.DisplayLabel }}{{ if $column.Required }} *{{ end }}</label>
+
+                {{ if eq $column.Type "textarea" }}
+                    <textarea name="{{ $column.Name }}" id="{{ $id }}" {{ if $column.Required }}required{{ end }}>{{ $field.Value }}</textarea>
+                {{ else if eq $column.Type "reference" }}
+                    <select name="{{ $column.Name }}" id="{{ $id }}" {{ if $column.Required }}required{{ end }}>
+                        <option value=""></option>
+                        {{ range $option := $field.Options }}
+                            <option value="{{ $option.Value }}" {{ if eq $option.Value $field.Value }}selected{{ end }}>{{ $option.Label }}</option>
+                        {{ end }}
+                    </select>
+                {{ else if eq $column.Type "integer" }}
+                    <input type="number" step="1" name="{{ $column.Name }}" id="{{ $id }}" value="{{ $field.Value }}" {{ if $column.Required }}required{{ end }} />
+                {{ else if eq $column.Type "real" }}
+                    <input type="number" step="any" name="{{ $column.Name }}" id="{{ $id }}" value="{{ $field.Value }}" {{ if $column.Required }}required{{ end }} />
+                {{ else if eq $column.Type "date" }}
+                    <input type="date" name="{{ $column.Name }}" id="{{ $id }}" value="{{ $field.Value }}" {{ if $column.Required }}required{{ end }} />
+                {{ else if eq $column.Type "datetime" }}
+                    <input type="datetime-local" step="1" name="{{ $column.Name }}" id="{{ $id }}" value="{{ $field.Value }}" {{ if $column.Required }}required{{ end }} />
+                {{ else }}
+                    <input type="text" name="{{ $column.Name }}" id="{{ $id }}" value="{{ $field.Value }}" {{ if $column.Required }}required{{ end }} />
+                {{ end }}
+            {{ end }}
+
+            {{ with $field.Error }}
+                <span class="error">{{ i18n $lang . }}</span>
+            {{ end }}
+        </fieldset>
+    {{ end }}
+
+    {{ with index .Data.Errors "" }}
+        <p class="error">{{ i18n $lang . }}</p>
+    {{ end }}
+
+    <div class="shifu-toolbelt">
+        <input type="submit" value="{{ i18n $lang "db_save" }}" />
+        <button class="secondary shifu-window-close" hx-trigger="click">
+            {{ i18n $lang "cancel" }}
+        </button>
+    </div>
+</form>

@@ -49,6 +49,11 @@ var (
 		"adminHead":     adminHead,
 		"adminBody":     adminBody,
 		"llms":          llmsLink,
+		"dbFind":        dbFind,
+		"dbFindOne":     dbFindOne,
+		"dbGet":         dbGet,
+		"dbCount":       dbCount,
+		"dbPage":        dbPage,
 	}
 )
 

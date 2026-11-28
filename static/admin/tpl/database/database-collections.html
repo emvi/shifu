@@ -1,0 +1,29 @@
+{{ $selected := "" }}
+
+{{ with .Data.Collection }}
+    {{ $selected = .Name }}
+{{ end }}
+
+{{ if len .Data.Collections }}
+    <ul class="shifu-database-collection-list">
+        {{ range $c := .Data.Collections }}
+            <li class="{{ if eq $c.Name $selected }}shifu-database-collection-selected{{ end }}"
+                title="{{ $c.Name }}"
+                hx-get="{{ config.UI.Path }}/database/collection?collection={{ $c.Name }}"
+                hx-target="#shifu-database .shifu-database-content"
+                hx-swap="outerHTML">
+                <span>{{ $c.DisplayLabel }}</span>
+                {{ if $c.Label }}<small>{{ $c.Name }}</small>{{ end }}
+            </li>
+        {{ end }}
+    </ul>
+{{ else }}
+    <p><small>{{ i18n .Data.Lang "db_no_collections" }}</small></p>
+{{ end }}
+
+<button hx-get="{{ config.UI.Path }}/database/collection/edit"
+        hx-target="body"
+        hx-swap="beforeend">
+    <img src="{{ config.UI.Path }}/static/icons/add.svg" alt="" />
+    {{ i18n .Data.Lang "db_add_collection" }}
+</button>

@@ -1,0 +1,13 @@
+{{ define "database-column-edit-window-title" }}
+    {{ if .Data.Existing }}
+        <span>{{ i18n .Data.Lang "db_edit_column" }}</span>
+    {{ else }}
+        <span>{{ i18n .Data.Lang "db_add_column" }}</span>
+    {{ end }}
+{{ end }}
+
+{{ define "database-column-edit-window-content" }}
+    {{ template "database-column-edit-form.html" . }}
+{{ end }}
+
+{{ template "window.html" . }}

@@ -1,0 +1,13 @@
+{{ define "database-collection-edit-window-title" }}
+    {{ if .Data.Collection }}
+        <span>{{ i18n .Data.Lang "db_edit_collection" }}</span>
+    {{ else }}
+        <span>{{ i18n .Data.Lang "db_add_collection" }}</span>
+    {{ end }}
+{{ end }}
+
+{{ define "database-collection-edit-window-content" }}
+    {{ template "database-collection-edit-form.html" . }}
+{{ end }}
+
+{{ template "window.html" . }}

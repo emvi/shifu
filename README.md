@@ -26,6 +26,7 @@ Shifu can also be used as a library in your Go application to add template funct
 * Simple configuration and easy deployment
 * Standalone server or library
 * Push/Pull files to/from a remote server
+* Custom database collections
 * Admin UI
 
 ## Installation and Setup
@@ -427,6 +428,11 @@ Shifu comes with a number of template functions that can be used within template
 | adminHead     | Returns the HTML for the `<head>` section for the admin UI.                                                        | `{{ adminHead .Page }}`                                      |
 | adminBody     | Returns the HTML for the `<body>` section for the admin UI.                                                        | `{{ adminBody .Page }}`                                      |
 | llms          | Returns a link to the Markdown version of the page for the `<head>` (if `llms` is enabled).                        | `{{ llms .Page }}`                                           |
+| dbFind        | Returns the rows of a database collection (see [Database](#database)).                                             | `{{ range dbFind "product" "order" "name" }}`                |
+| dbFindOne     | Returns the first matching row of a collection or nil.                                                             | `{{ with dbFindOne "product" "where" (dict "slug" "x") }}`   |
+| dbGet         | Returns the row of a collection for given ID or nil.                                                               | `{{ with dbGet "product" 42 }}`                              |
+| dbCount       | Returns the number of matching rows of a collection.                                                               | `{{ dbCount "product" "where" (dict "active" true) }}`       |
+| dbPage        | Returns a page of rows of a collection for pagination.                                                             | `{{ $p := dbPage "product" (index .Args "page") 10 }}`       |
 
 For more template functions, see the [Sprig documentation](https://github.com/Masterminds/sprig).
 
@@ -514,6 +520,73 @@ In order for the on-page editor to work, the HTML for the elements need to be st
 ```
 
 Where `data-shifu-element="{{ .Content.Position }}"` must be added to the top-level element, so that it can be modified. `<slot name="{{ .Content.Position }}/content"></slot>` can be used to allow nesting, where the part after the slash is the name of the position in the template.
+
+### Database
+
+The database window of the admin UI manages structured data in *collections* (tables), for example products, team members, or events. Collections are stored in the SQLite database of the admin UI (`shifu.db`) in tables prefixed with `shifu_` (the collection `product` is stored in `shifu_product`). The database is only available if the admin UI is enabled.
+
+* **Collections** have a name (lowercase letters, numbers, and underscores, starting with a letter, used in templates) and an optional label. Each collection has an auto incrementing `id` column as its primary key.
+* **Columns** are added, edited, reordered, and deleted in the "Columns" tab. A column has a name, label, type, and optional constraints.
+
+| Type      | Stored as                                  | Template value |
+|-----------|--------------------------------------------|----------------|
+| text      | Single line text                           | `string`       |
+| textarea  | Multi line text                            | `string`       |
+| integer   | Whole number                               | `int64`        |
+| real      | Decimal number                             | `float64`      |
+| boolean   | `0` or `1`                                 | `bool`         |
+| date      | `YYYY-MM-DD`                               | `string`       |
+| datetime  | `YYYY-MM-DD HH:MM:SS`                      | `string`       |
+| reference | ID of a row in another collection (FK)     | `int64`        |
+
+Constraints and options of a column:
+
+* *Required*: the value must not be empty.
+* *Unique*: the value must be unique within the collection (enforced by a unique index).
+* *Default value*: used for new rows and to fill existing rows when the column is added.
+* *Reference*: the foreign key target. Only existing rows can be referenced, and rows (or collections) that are still referenced can't be deleted.
+
+The type and reference of a column cannot be changed after it has been created.
+
+**Rows** are added, edited, and deleted in the "Rows" tab. The table is paginated (25 rows per page) and can be sorted by clicking a column header.
+
+Collections can be used in templates with the following functions. Missing collections, unknown columns, or invalid options are logged and return an empty result.
+
+```
+{{ dbFind "collection" [options...] }}           list of rows
+{{ dbFindOne "collection" [options...] }}        first row or nil
+{{ dbGet "collection" id }}                      row by ID or nil
+{{ dbCount "collection" ["where" (dict ...)] }}  number of rows
+{{ dbPage "collection" page perPage [options...] }}
+```
+
+Rows are maps with the column names as keys (including `id`). Options are key-value pairs:
+
+| Option   | Description                                                                                                                                                                                                                  |
+|----------|------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| `where`  | A `dict` of conditions combined with AND. The key is a column name, optionally followed by an operator: `__eq` (default), `__ne`, `__gt`, `__gte`, `__lt`, `__lte`, `__like`, `__in` (value is a list), `__null` (`true` for IS NULL, `false` for IS NOT NULL). |
+| `order`  | Comma separated column names, prefixed with `-` for descending order, e.g. `"-price, name"`. Defaults to `id`.                                                                                                               |
+| `limit`  | The maximum number of rows (default and maximum 1000).                                                                                                                                                                       |
+| `offset` | The number of rows to skip.                                                                                                                                                                                                  |
+
+`dbPage` returns `.Rows`, `.Page`, `.PerPage`, `.Pages`, `.Total`, `.Prev`, and `.Next` (0 if there is no previous/next page).
+
+```html
+<ul>
+    {{ range dbFind "product" "where" (dict "active" true "price__lt" 100 "category__in" (list 1 2)) "order" "-price" "limit" 10 }}
+        <li>
+            {{ .name }} ({{ formatFloat .price }} €)
+            {{ with dbGet "category" .category }}{{ .title }}{{ end }}
+        </li>
+    {{ end }}
+</ul>
+
+{{ $page := dbPage "product" (index .Args "page") 20 "order" "name" }}
+{{ range $page.Rows }}<p>{{ .name }}</p>{{ end }}
+{{ if $page.Next }}<a href="/products/{{ $page.Next }}">Next</a>{{ end }}
+```
+
+Queries are safe against SQL injection: collection, column names, and operators are checked against the stored schema (and must match `[a-z][a-z0-9_]*`), and all values are passed to SQLite as query parameters.
 
 ## Using Shifu as a Library
 

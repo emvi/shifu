@@ -29,6 +29,25 @@ CREATE TABLE "reference" (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
 	name VARCHAR(500) NOT NULL UNIQUE
 );`,
+	`CREATE TABLE "collection" (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    name VARCHAR(63) NOT NULL UNIQUE,
+    label VARCHAR(200) NOT NULL DEFAULT ''
+);
+
+CREATE TABLE "collection_column" (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    collection_id int NOT NULL REFERENCES "collection" (id),
+    name VARCHAR(63) NOT NULL,
+    label VARCHAR(200) NOT NULL DEFAULT '',
+    type VARCHAR(20) NOT NULL,
+    required boolean NOT NULL DEFAULT 0,
+    is_unique boolean NOT NULL DEFAULT 0,
+    default_value TEXT NOT NULL DEFAULT '',
+    reference VARCHAR(63) NOT NULL DEFAULT '',
+    position int NOT NULL DEFAULT 0,
+    UNIQUE (collection_id, name)
+);`,
 }
 
 func migrate() {

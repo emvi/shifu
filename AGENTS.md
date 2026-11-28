@@ -23,6 +23,7 @@ edited in the admin is considered broken.
 | **Sass** | `assets/scss/` | Compiled by Shifu (`sass` CLI) into `static/`. |
 | **JS/TS** | `assets/js/` | Bundled + minified by Shifu (embedded esbuild) into `static/`. |
 | **Static files** | `static/` | Served as-is under `/static/`. Admin uploads go to `static/media/`. |
+| **Collection** | `shifu.db` (admin database window) | Structured data (table) read in templates via `dbFind` & co. (§6.3). |
 | **Config** | `config.json` (+ `.secrets.env`) | Server, Sass/JS build, admin UI, etc. |
 
 Rendering: a request matches a page `path` → Shifu walks `content.content` (the
@@ -227,6 +228,7 @@ Go `html/template` syntax plus Shifu functions and all
 | `hostname`, `config` | `server.hostname`, full config. |
 | `adminHead .Page`, `adminBody .Page`, `loggedIn .Page` | Admin UI hooks (see §4.4). |
 | `llms .Page` | `<link>` to the page's Markdown version (only if `llms.enabled`, see §3). |
+| `dbFind`, `dbFindOne`, `dbGet`, `dbCount`, `dbPage` | Read database collections (see §6.3). |
 
 ### 4.3 Element template contract (REQUIRED for admin editing)
 
@@ -605,6 +607,72 @@ Its name is the lowercase file name without `.json`.
   sqlite3 shifu.db "INSERT OR IGNORE INTO reference (name) VALUES ('head'), ('header'), ('footer'), ('end');"
   ```
 
+### 6.3 Database collections (structured data)
+
+For larger sets of uniform records that editors maintain as data rather than as page
+elements (products, events, locations, job offers, …) use **collections**. They are
+managed in the admin's database window and stored in `shifu.db` in tables named
+`shifu_<collection>`. Collections require the admin UI (`ui.path`) to be enabled.
+
+* Each collection has an auto-increment `id` primary key. Columns have a name
+  (`[a-z][a-z0-9_]*`, not `id`), label, type (`text`, `textarea`, `integer`, `real`,
+  `boolean`, `date`, `datetime`, `reference`) and optional *required*, *unique* and
+  *default value*. `reference` is a foreign key to the `id` of another collection.
+* Collections and columns are schema, not content files: they live only in
+  `shifu.db`, so they are **not** in Git. Create them in the admin UI (or tell the user
+  which collections/columns to create). Never `CREATE`/`ALTER` `shifu_*` tables or the
+  `collection`/`collection_column` tables by hand.
+* Prefer child elements (§5) for content that belongs to one page and is edited
+  on-page (cards, slides, FAQ); prefer collections for data listed, filtered or
+  paginated across pages, or used by dynamic routes.
+
+Read collections in templates (rows are maps keyed by column name, including `id`):
+
+| Function | Returns |
+|---|---|
+| `dbFind "name" [options…]` | list of rows |
+| `dbFindOne "name" [options…]` | first row or `nil` |
+| `dbGet "name" id` | row by ID or `nil` |
+| `dbCount "name" ["where" (dict …)]` | number of rows |
+| `dbPage "name" page perPage [options…]` | `.Rows`, `.Page`, `.PerPage`, `.Pages`, `.Total`, `.Prev`, `.Next` (0 = none) |
+
+Options are key-value pairs: `"where" (dict "column" value "column__op" value)`
+(AND, ops: `eq` default, `ne`, `gt`, `gte`, `lt`, `lte`, `like`, `in` with a `list`,
+`null` with `true`/`false`), `"order" "-price, name"` (`-` = descending, default
+`id`), `"limit" n` (default and max 1000), `"offset" n`. Value types: `integer`/
+`reference` → `int64`, `real` → `float64`, `boolean` → `bool`, others → `string`
+(`date` = `YYYY-MM-DD`, `datetime` = `YYYY-MM-DD HH:MM:SS`), empty → `nil`.
+
+```gotemplate
+{{- $page := dbPage "event" (index .Args "page") 10 "where" (dict "published" true) "order" "-date" -}}
+<section class="events" data-shifu-element="{{ .Content.Position }}">
+    {{ range $page.Rows }}
+        <article class="events__item">
+            <h3>{{ .title }}</h3>
+            <time>{{ .date }}</time>
+            {{ with dbGet "location" .location }}<p>{{ .name }}</p>{{ end }}
+        </article>
+    {{ else }}
+        <p>{{ copy $.Page $.Content "empty" }}</p>
+    {{ end }}
+    {{ with $page.Prev }}<a href="/events/{{ . }}">‹</a>{{ end }}
+    {{ with $page.Next }}<a href="/events/{{ . }}">›</a>{{ end }}
+</section>
+```
+
+Rules:
+
+* Never build SQL yourself. The functions are injection-safe: collection names,
+  column names and operators are validated against the stored schema and values are
+  bound as parameters. Pass route args and other input as values only.
+* Errors (unknown collection/column/option) are logged and return an empty result,
+  so always handle empty lists and `nil` (`range … else`, `with`).
+* Fields shown on the page around the data (headlines, empty texts, labels) still
+  belong in `copy`/`data` of the element; only the records come from the collection.
+* Dynamic route example: page path `/events/{page:[0-9]+}` + `index .Args "page"`,
+  or `/products/{slug:[a-z0-9-]+}` + `dbFindOne "product" "where" (dict "slug" (index .Args "slug"))`
+  (use a *unique* `slug` column). Render a 404 message when the row is `nil`.
+
 ---
 
 ## 7. Styles (`assets/scss/`)
@@ -957,6 +1025,7 @@ Before finishing, confirm:
 - [ ] `head.html` contains `{{ adminHead .Page }}`, `end.html` contains `{{ adminBody .Page }}`, and the CSS/JS URLs match `sass.out`/`js.out`.
 - [ ] Pages: root area named `content`, start with `head`, end with `end`, `copy` for all languages in `path`, paths unique and starting with `/`.
 - [ ] Refs live in `content/refs/`, names don't collide with any other file name in `content/`.
+- [ ] Collections (if used): read only via `dbFind`/`dbFindOne`/`dbGet`/`dbCount`/`dbPage`, empty results and `nil` rows are handled, and required collections/columns are listed for the user (they are not stored in Git).
 - [ ] No hand-written files in `static/` for CSS/JS output; no extra build tooling.
 - [ ] Every Sass partial is `@use`d by the entrypoint; every JS module is imported by the entrypoint.
 - [ ] JSON files are valid (e.g. `python3 -m json.tool file.json`).
