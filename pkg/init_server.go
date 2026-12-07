@@ -6,6 +6,8 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+
+	"github.com/emvi/shifu"
 )
 
 const (
@@ -148,7 +150,11 @@ func InitServer(path, module string) error {
 		return errors.New("the target directory already contains a Go project (go.mod)")
 	}
 
-	if err := Init(filepath.Join(path, serverPublicDir)); err != nil {
+	if err := initProject(filepath.Join(path, serverPublicDir), false); err != nil {
+		return err
+	}
+
+	if err := writeStarterFile(path, "AGENTS.md", shifu.AgentsMd); err != nil {
 		return err
 	}
 

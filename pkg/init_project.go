@@ -4,6 +4,8 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
+
+	"github.com/emvi/shifu"
 )
 
 var starterFiles = map[string]string{
@@ -510,6 +512,10 @@ document.addEventListener("DOMContentLoaded", () => {
 // Init creates a new Shifu project directory structure in given directory.
 // Existing files are not overwritten.
 func Init(path string) error {
+	return initProject(path, true)
+}
+
+func initProject(path string, agentsMd bool) error {
 	s, err := os.Stat(path)
 
 	if os.IsNotExist(err) {
@@ -525,20 +531,30 @@ func Init(path string) error {
 	}
 
 	for name, content := range starterFiles {
-		file := filepath.Join(path, filepath.FromSlash(name))
-
-		if _, err := os.Stat(file); err == nil {
-			continue
-		}
-
-		if err := os.MkdirAll(filepath.Dir(file), 0755); err != nil {
+		if err := writeStarterFile(path, name, content); err != nil {
 			return err
 		}
+	}
 
-		if err := os.WriteFile(file, []byte(content), 0644); err != nil {
+	if agentsMd {
+		if err := writeStarterFile(path, "AGENTS.md", shifu.AgentsMd); err != nil {
 			return err
 		}
 	}
 
 	return nil
+}
+
+func writeStarterFile(path, name, content string) error {
+	file := filepath.Join(path, filepath.FromSlash(name))
+
+	if _, err := os.Stat(file); err == nil {
+		return nil
+	}
+
+	if err := os.MkdirAll(filepath.Dir(file), 0755); err != nil {
+		return err
+	}
+
+	return os.WriteFile(file, []byte(content), 0644)
 }

@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.9.1
+
+* added missing AGENTS.md to the init command
+* updated dependencies
+
 ## 1.9.0
 
 * added database collections
