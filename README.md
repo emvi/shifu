@@ -424,6 +424,7 @@ Shifu comes with a number of template functions that can be used within template
 | ltFloat       | Checks whether the first value is smaller than the second.                                                         | `{{ gtFloat 6 3 }}`                                          |
 | html          | Returns given string as valid HTML. This is unsafe if the input is user provided.                                  | `{{ html "<p>Text</p>" }}`                                   |
 | htmlAttr      | Returns given string as a valid HTML attribute. This is unsafe if the input is user provided.                      | `{{ htmlAttr "value" }}`                                     |
+| url           | Returns given value as a trusted URL (e.g. `tel:`, `sms:`, `javascript:`). This is unsafe if the input is user provided. | `<a href="{{ url (copy .Page .Content "href") }}">`  |
 | loggedIn      | Returns true if the visitor is signed in as admin.                                                                 | `{{ loggedIn .Page }}`                                       |
 | adminHead     | Returns the HTML for the `<head>` section for the admin UI.                                                        | `{{ adminHead .Page }}`                                      |
 | adminBody     | Returns the HTML for the `<body>` section for the admin UI.                                                        | `{{ adminBody .Page }}`                                      |

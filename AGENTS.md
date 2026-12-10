@@ -220,6 +220,7 @@ Go `html/template` syntax plus Shifu functions and all
 | `get .Content "key"` | Language-independent value from `data`. Returns `nil` if missing. |
 | `html <string>` | Output trusted HTML (needed for `html` type fields). |
 | `htmlAttr <string>` | Output a trusted attribute. |
+| `url <value>` | Output a trusted URL in `href`/`src`, so schemes like `tel:`, `sms:` or `javascript:` aren't replaced by `#ZgotmplZ`. `nil` renders an empty string. Use it for link fields edited in the admin: `href="{{ url $href }}"`. |
 | `fmt "%s/%s" a b` | `fmt.Sprintf`. |
 | `dict "k" v "k2" v2` | Build a map, e.g. to pass to partials. |
 | `default a b c` | **Shifu's version**: returns the first non-nil argument (NOT Sprig's `default "fallback" .x`). |

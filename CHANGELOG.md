@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.9.2
+
+* added safe URL template function "url"
+
 ## 1.9.1
 
 * added missing AGENTS.md to the init command
